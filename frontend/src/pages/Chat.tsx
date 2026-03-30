@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, ArrowLeft, Loader2, Heart, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import PersonaSelector from '../components/PersonaSelector';
+import type { Persona } from '../components/PersonaSelector';
 
 interface Message {
   id: string;
@@ -20,14 +22,15 @@ declare global {
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+const WELCOME_MESSAGES: Record<Persona, string> = {
+  bestie: 'Heyyy! Aku bestie virtual kamu 💕 Gimana hari ini? Ada yang mau diceritain? Aku siap dengerin kamu sepenuh hati~',
+  kakak: 'Halo 🌿 Aku di sini buat dengerin kamu. Cerita aja pelan-pelan, gak ada yang perlu terburu-buru. Apa yang ada di pikiranmu sekarang?',
+  motivator: 'HEYY! Kamu dateng ke tempat yang tepat! 🔥 Aku di sini buat bikin kamu makin semangat — apapun yang lagi kamu hadapi, kita hadapin bareng! Cerita donk, ada apa?'
+};
+
 const Chat: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome_msg',
-      text: 'Halo! Aku sedia buat dengerin ceritamu hari ini. Gimana kabarmu? Cerita yuk...',
-      sender: 'ai',
-    }
-  ]);
+  const [persona, setPersona] = useState<Persona | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -37,6 +40,11 @@ const Chat: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const navigate = useNavigate();
+
+  const handlePersonaSelect = (p: Persona) => {
+    setPersona(p);
+    setMessages([{ id: 'welcome_msg', text: WELCOME_MESSAGES[p], sender: 'ai' }]);
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -139,7 +147,7 @@ const Chat: React.FC = () => {
       const response = await fetch(`${API_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMessage.text, history }),
+        body: JSON.stringify({ message: userMessage.text, history, persona: persona || 'bestie' }),
       });
 
       if (!response.ok) throw new Error('Network error');
@@ -157,6 +165,18 @@ const Chat: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+  if (!persona) {
+    return (
+      <>
+        <div className="bg-orbs">
+          <div className="orb orb-1"></div>
+          <div className="orb orb-2"></div>
+        </div>
+        <PersonaSelector selected={'bestie'} onSelect={handlePersonaSelect} />
+      </>
+    );
+  }
 
   return (
     <>
